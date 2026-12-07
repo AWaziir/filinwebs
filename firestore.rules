@@ -1,0 +1,261 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidCatalogSnapshot(data) {
+      return data.keys().hasAll([
+          'section', 'scope', 'items', 'sources', 'updatedByUid', 'ttlMinutes', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'section', 'scope', 'items', 'sources', 'updatedByUid', 'ttlMinutes', 'updatedAt'
+        ])
+        && data.section in ['weekly-top10', 'yearly-top10', 'releases-this-week', 'releases-next-week', 'news-feed']
+        && data.scope is string && data.scope.size() >= 1 && data.scope.size() <= 64
+        && data.items is list && data.items.size() <= 25
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.sources is list && data.sources.size() <= 20
+        && (data.sources.size() == 0 || data.sources[0] is map)
+        && isValidId(data.updatedByUid)
+        && data.updatedByUid == request.auth.uid
+        && data.ttlMinutes is int && data.ttlMinutes >= 5 && data.ttlMinutes <= 1440
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'photoUrl', 'preferredCountry', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoUrl', 'preferredCountry', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.preferredCountry is string && data.preferredCountry.size() >= 2 && data.preferredCountry.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'titleId', 'title', 'mediaType', 'status',
+          'releaseDateISO', 'runtimeLabel', 'youtubeTrailerId', 'thumbnailUrl',
+          'genres', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'titleId', 'title', 'mediaType', 'status',
+          'releaseDateISO', 'runtimeLabel', 'youtubeTrailerId', 'thumbnailUrl',
+          'genres', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.titleId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.mediaType in ['movie', 'series']
+        && data.status in ['want_to_watch', 'watching', 'completed']
+        && data.releaseDateISO is string && data.releaseDateISO.size() <= 40
+        && data.runtimeLabel is string && data.runtimeLabel.size() <= 40
+        && data.youtubeTrailerId is string && data.youtubeTrailerId.size() <= 20
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500
+        && data.genres is list && data.genres.size() <= 6
+        && (data.genres.size() == 0 || (data.genres[0] is string && data.genres[0].size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidForumThread(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'title', 'body', 'category',
+          'relatedMediaTitle', 'containsSpoilers', 'visibility',
+          'upvotes', 'replyCount', 'lastReplyId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'authorName', 'title', 'body', 'category',
+          'relatedMediaTitle', 'containsSpoilers', 'visibility',
+          'upvotes', 'replyCount', 'lastReplyId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 2000
+        && data.category in ['This Week', 'Top 10 Debate', 'Upcoming Hype', 'Recommendations', 'General']
+        && data.relatedMediaTitle is string && data.relatedMediaTitle.size() <= 140
+        && data.containsSpoilers is bool
+        && data.visibility == 'public'
+        && data.upvotes is int && data.upvotes >= 0
+        && data.replyCount is int && data.replyCount >= 0
+        && data.lastReplyId is string && data.lastReplyId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidForumReply(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'body', 'containsSpoilers', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid', 'authorName', 'body', 'containsSpoilers', 'visibility', 'createdAt'
+        ])
+        && isValidId(data.authorUid)
+        && data.authorUid == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 1200
+        && data.containsSpoilers is bool
+        && data.visibility == 'public'
+        && data.createdAt == request.time;
+    }
+
+    function isValidThreadVote(data, voterId) {
+      return data.keys().hasAll(['voterUid', 'createdAt'])
+        && data.keys().hasOnly(['voterUid', 'createdAt'])
+        && isValidId(data.voterUid)
+        && data.voterUid == voterId
+        && data.voterUid == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Shared internet-synced snapshots: publicly readable by ID, writable by verified signed-in users
+    match /catalogSnapshots/{snapshotId} {
+      allow get: if isValidId(snapshotId);
+      allow create: if isVerifiedUser() && isValidId(snapshotId) && isValidCatalogSnapshot(incoming());
+      allow update: if isVerifiedUser() && isValidId(snapshotId) && isValidCatalogSnapshot(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['section', 'scope', 'items', 'sources', 'updatedByUid', 'ttlMinutes', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Private User Profile & Watchlist (No PII stored; strict owner isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'preferredCountry', 'updatedAt']);
+      allow delete: if false;
+
+      match /watchlist/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && isValidWatchlistItem(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && isValidWatchlistItem(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().titleId == existing().titleId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'releaseDateISO', 'runtimeLabel', 'youtubeTrailerId', 'thumbnailUrl', 'genres', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId) && existing().ownerUid == request.auth.uid;
+      }
+    }
+
+    // Community Forums
+    match /forumThreads/{threadId} {
+      allow get: if isValidId(threadId) && resource.data.visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+      allow create: if isVerifiedUser() && isValidId(threadId) && isValidForumThread(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().upvotes == 0
+        && incoming().replyCount == 0
+        && incoming().lastReplyId == ''
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(threadId) && isValidForumThread(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && (
+          // Action 1: Author edits thread content
+          (
+            existing().authorUid == request.auth.uid
+            && incoming().upvotes == existing().upvotes
+            && incoming().replyCount == existing().replyCount
+            && incoming().lastReplyId == existing().lastReplyId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'relatedMediaTitle', 'containsSpoilers', 'updatedAt'])
+          )
+          // Action 2: Atomic upvote (+1 with new vote doc)
+          || (
+            incoming().upvotes == existing().upvotes + 1
+            && incoming().replyCount == existing().replyCount
+            && incoming().lastReplyId == existing().lastReplyId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid))
+          )
+          // Action 3: Atomic remove upvote (-1 with deleted vote doc)
+          || (
+            incoming().upvotes == existing().upvotes - 1
+            && incoming().replyCount == existing().replyCount
+            && incoming().lastReplyId == existing().lastReplyId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt'])
+            && exists(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/forumThreads/$(threadId)/votes/$(request.auth.uid))
+          )
+          // Action 4: Atomic reply increment (+1 with newly created reply doc)
+          || (
+            incoming().replyCount == existing().replyCount + 1
+            && incoming().upvotes == existing().upvotes
+            && isValidId(incoming().lastReplyId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/forumThreads/$(threadId)/replies/$(incoming().lastReplyId))
+            && existsAfter(/databases/$(database)/documents/forumThreads/$(threadId)/replies/$(incoming().lastReplyId))
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(threadId) && existing().authorUid == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow get: if isValidId(threadId) && isValidId(replyId) && resource.data.visibility == 'public';
+        allow list: if isValidId(threadId) && resource.data.visibility == 'public';
+        allow create: if isVerifiedUser() && isValidId(threadId) && isValidId(replyId)
+          && isValidForumReply(incoming())
+          && exists(/databases/$(database)/documents/forumThreads/$(threadId));
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(threadId) && isValidId(replyId)
+          && existing().authorUid == request.auth.uid;
+      }
+
+      match /votes/{voterId} {
+        allow get: if isValidId(threadId) && isValidId(voterId) && isOwner(voterId);
+        allow create: if isValidId(threadId) && isValidId(voterId) && isOwner(voterId)
+          && isValidThreadVote(incoming(), voterId)
+          && exists(/databases/$(database)/documents/forumThreads/$(threadId));
+        allow update: if false;
+        allow delete: if isValidId(threadId) && isValidId(voterId) && isOwner(voterId)
+          && existing().voterUid == request.auth.uid;
+      }
+    }
+  }
+}

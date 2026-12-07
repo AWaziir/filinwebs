@@ -1,0 +1,6 @@
+{
+  "name": "NetflixThisWeek",
+  "description": "Independent weekly Netflix streaming guide with live global and country Top 10 charts, upcoming premiere countdowns, verified trailers, news, and community forums.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

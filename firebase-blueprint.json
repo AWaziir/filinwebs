@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "CatalogSnapshot": {
+      "title": "CatalogSnapshot",
+      "description": "Shared internet-grounded Netflix catalog, chart, release, or news snapshot for a section and scope.",
+      "type": "object",
+      "properties": {
+        "section": {
+          "type": "string",
+          "enum": [
+            "weekly-top10",
+            "yearly-top10",
+            "releases-this-week",
+            "releases-next-week",
+            "news-feed"
+          ],
+          "maxLength": 64
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "items": {
+          "type": "array",
+          "description": "List of title entries or news articles (max 25)."
+        },
+        "sources": {
+          "type": "array",
+          "description": "List of grounding web citations (max 20)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ttlMinutes": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "section",
+        "scope",
+        "items",
+        "sources",
+        "updatedByUid",
+        "ttlMinutes",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences and non-PII display profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preferredCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoUrl",
+        "preferredCountry",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Saved movie or series in a user's personal watchlist.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "series"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["want_to_watch", "watching", "completed"]
+        },
+        "releaseDateISO": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "runtimeLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "youtubeTrailerId": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "genres": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "titleId",
+        "title",
+        "mediaType",
+        "status",
+        "releaseDateISO",
+        "runtimeLabel",
+        "youtubeTrailerId",
+        "thumbnailUrl",
+        "genres",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumThread": {
+      "title": "ForumThread",
+      "description": "Public community discussion thread about a Netflix release or chart.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "This Week",
+            "Top 10 Debate",
+            "Upcoming Hype",
+            "Recommendations",
+            "General"
+          ]
+        },
+        "relatedMediaTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "containsSpoilers": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "upvotes": {
+          "type": "integer"
+        },
+        "replyCount": {
+          "type": "integer"
+        },
+        "lastReplyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "title",
+        "body",
+        "category",
+        "relatedMediaTitle",
+        "containsSpoilers",
+        "visibility",
+        "upvotes",
+        "replyCount",
+        "lastReplyId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumReply": {
+      "title": "ForumReply",
+      "description": "Reply to a public community discussion thread.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1200
+        },
+        "containsSpoilers": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "body",
+        "containsSpoilers",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "ThreadVote": {
+      "title": "ThreadVote",
+      "description": "Tracks one upvote per user on a forum thread.",
+      "type": "object",
+      "properties": {
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/catalogSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CatalogSnapshot" },
+      "description": "Cached internet-synced section snapshots readable by all visitors and refreshed by signed-in users."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user display profile and country preference."
+    },
+    "/users/{userId}/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User-owned personal watchlist items."
+    },
+    "/forumThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/ForumThread" },
+      "description": "Community discussion threads."
+    },
+    "/forumThreads/{threadId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/ForumReply" },
+      "description": "Replies within a community discussion thread."
+    },
+    "/forumThreads/{threadId}/votes/{voterId}": {
+      "schema": { "$ref": "#/entities/ThreadVote" },
+      "description": "Per-user upvote records for a forum thread."
+    }
+  }
+}
